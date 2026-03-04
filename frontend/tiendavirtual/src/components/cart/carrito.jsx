@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useCarrito } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 
@@ -11,8 +12,6 @@ const API_URL = 'http://localhost:8081/api';
 const ModalPedidoExitoso = ({ pedido, onClose }) => (
     <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ backdropFilter: 'blur(6px)', backgroundColor: 'rgba(0,0,0,0.45)' }}>
         <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4 text-center animate-pulse-once">
-
-            {/* Ícono de éxito */}
             <div className="flex items-center justify-center mb-5">
                 <div className="w-20 h-20 rounded-full flex items-center justify-center"
                     style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
@@ -21,11 +20,8 @@ const ModalPedidoExitoso = ({ pedido, onClose }) => (
                     </svg>
                 </div>
             </div>
-
             <h2 className="text-2xl font-extrabold text-gray-800 mb-1">¡Pedido Realizado!</h2>
             <p className="text-gray-500 mb-5 text-sm">Tu compra fue procesada exitosamente. Revisa tu correo para los detalles.</p>
-
-            {/* Resumen */}
             <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl p-4 mb-6 text-left space-y-2 text-sm">
                 <div className="flex justify-between text-gray-600">
                     <span>Total pagado</span>
@@ -40,17 +36,89 @@ const ModalPedidoExitoso = ({ pedido, onClose }) => (
                     <span className="font-semibold text-right ml-2">{pedido?.direccion?.ciudad || '—'}</span>
                 </div>
             </div>
-
             <button
                 onClick={onClose}
                 className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold py-3 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg"
             >
                 Seguir Comprando
             </button>
-
             <p className="text-xs text-gray-400 mt-3">Te enviamos la confirmación a tu correo registrado</p>
         </div>
     </div>
+);
+
+/* ── Modal confirmación vaciar carrito ── */
+const ModalVaciarCarrito = ({ onConfirm, onCancel }) => (
+    <AnimatePresence>
+        <motion.div
+            className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm z-50"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+        >
+            <motion.div
+                className="bg-white rounded-2xl shadow-2xl p-7 w-[90%] max-w-sm text-center"
+                initial={{ opacity: 0, scale: 0.85, y: 30 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.85, y: 30 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+            >
+                {/* Ícono animado */}
+                <motion.div
+                    className="flex items-center justify-center mb-4"
+                    initial={{ rotate: -15, scale: 0.7 }}
+                    animate={{ rotate: 0, scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 400, damping: 20, delay: 0.1 }}
+                >
+                    <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </div>
+                </motion.div>
+
+                <motion.h2
+                    className="text-lg font-bold text-gray-800 mb-1"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.15 }}
+                >
+                    Vaciar carrito
+                </motion.h2>
+
+                <motion.p
+                    className="text-sm text-gray-500 mb-6"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.2 }}
+                >
+                    ¿Estás seguro de que quieres eliminar <span className="font-semibold text-gray-700">todos los productos</span>?
+                    Esta acción no se puede deshacer.
+                </motion.p>
+
+                <motion.div
+                    className="flex gap-3 justify-center"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.25 }}
+                >
+                    <button
+                        onClick={onCancel}
+                        className="flex-1 px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium transition-colors duration-200"
+                    >
+                        Cancelar
+                    </button>
+                    <button
+                        onClick={onConfirm}
+                        className="flex-1 px-4 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-semibold transition-colors duration-200 shadow-md hover:shadow-lg"
+                    >
+                        Sí, vaciar
+                    </button>
+                </motion.div>
+            </motion.div>
+        </motion.div>
+    </AnimatePresence>
 );
 
 const Carrito = () => {
@@ -67,21 +135,21 @@ const Carrito = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [pedidoExitoso, setPedidoExitoso] = useState(null);
+    const [mostrarModal, setMostrarModal] = useState(false);
 
     const handleChange = (e) => {
         setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
-    };
-
-    const handleVaciar = () => {
-        if (window.confirm('¿Estás seguro de vaciar el carrito?')) {
-            vaciarCarrito();
-        }
     };
 
     const handleCerrarModal = () => {
         setPedidoExitoso(null);
         vaciarCarrito();
         navigate('/productos');
+    };
+
+    const handleConfirmarVaciar = () => {
+        vaciarCarrito();
+        setMostrarModal(false);
     };
 
     const handleFinalizarCompra = async () => {
@@ -91,7 +159,6 @@ const Carrito = () => {
             navigate('/login');
             return;
         }
-
         if (carrito.length === 0) {
             setError('Tu carrito está vacío');
             return;
@@ -125,7 +192,6 @@ const Carrito = () => {
         setLoading(true);
         try {
             const { data } = await axios.post(`${API_URL}/pedido/crear`, pedidoData);
-
             if (data.success) {
                 setPedidoExitoso(data.pedido);
             } else {
@@ -144,6 +210,14 @@ const Carrito = () => {
             {/* Modal pedido exitoso */}
             {pedidoExitoso && (
                 <ModalPedidoExitoso pedido={pedidoExitoso} onClose={handleCerrarModal} />
+            )}
+
+            {/* Modal confirmación vaciar carrito */}
+            {mostrarModal && (
+                <ModalVaciarCarrito
+                    onConfirm={handleConfirmarVaciar}
+                    onCancel={() => setMostrarModal(false)}
+                />
             )}
 
             {/* Título */}
@@ -200,8 +274,6 @@ const Carrito = () => {
                                         <h3 className="font-semibold text-gray-800">{producto.nombre}</h3>
                                         <p className="text-indigo-600 font-bold">${producto.precio.toLocaleString()}</p>
                                         <div className="flex items-center gap-2 mt-2">
-
-                                            {/* FIX: delta fijo -1 en vez de cantidad absoluta */}
                                             <button
                                                 onClick={() => cambiarCantidad(producto.productID, -1)}
                                                 className="w-8 h-8 rounded-full bg-red-100 hover:bg-red-200 text-red-600 font-bold shadow flex items-center justify-center transition-colors duration-200"
@@ -209,10 +281,7 @@ const Carrito = () => {
                                             >
                                                 −
                                             </button>
-
                                             <span className="font-semibold w-6 text-center">{producto.cantidad}</span>
-
-                                            {/* FIX: delta fijo +1 en vez de cantidad absoluta */}
                                             <button
                                                 onClick={() => cambiarCantidad(producto.productID, +1)}
                                                 className="w-8 h-8 rounded-full bg-green-100 hover:bg-green-200 text-green-700 font-bold shadow flex items-center justify-center transition-colors duration-200"
@@ -220,8 +289,6 @@ const Carrito = () => {
                                             >
                                                 +
                                             </button>
-
-                                            {/* Botón Eliminar con bg */}
                                             <button
                                                 onClick={() => eliminarProducto(producto.productID)}
                                                 className="ml-4 flex items-center gap-1 bg-red-50 hover:bg-red-100 text-red-500 hover:text-red-700 text-sm font-medium px-3 py-1.5 rounded-lg border border-red-200 transition-colors duration-200"
@@ -240,10 +307,9 @@ const Carrito = () => {
                                 </div>
                             ))}
 
-                            {/* Botón Vaciar carrito con bg */}
                             <button
-                                onClick={handleVaciar}
-                                className="mt-2 flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-500 hover:text-red-700 text-sm font-medium px-4 py-2 rounded-lg border border-red-200 transition-colors duration-200"
+                                onClick={() => setMostrarModal(true)}
+                                className="mt-2 w-full flex items-center justify-center gap-2 bg-red-500 hover:bg-red-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors duration-200"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
